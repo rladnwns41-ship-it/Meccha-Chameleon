@@ -20,6 +20,16 @@
 <link rel="stylesheet" href="css/handdrawn.css">
 </head>
 <body>
+<!-- intro-logo:start -->
+<style>
+#intro-logo{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#fff;pointer-events:none;opacity:1;animation:introLogoOverlay 2.8s ease-in-out forwards}
+#intro-logo svg{width:clamp(56px,10vw,120px);height:auto;display:block;opacity:0;animation:introLogoMark 2.8s ease-in-out forwards}
+@keyframes introLogoMark{0%{opacity:0}30%{opacity:1}100%{opacity:1}}
+@keyframes introLogoOverlay{0%{opacity:1;visibility:visible}70%{opacity:1;visibility:visible}99%{opacity:0;visibility:visible}100%{opacity:0;visibility:hidden}}
+</style>
+<div id="intro-logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="855 392 226 251" fill="#000"><path d="M855 392H916V406L903 419V643H855Z"/><path d="M937.5 392H998.5V406L985.5 419V643H937.5Z"/><path d="M1020 392H1081V406L1068 419V643H1020Z"/></svg></div>
+<!-- intro-logo:end -->
+
 
 <!-- ===== 로딩 ===== -->
 <div id="loading" class="hidden">
