@@ -534,6 +534,11 @@ function setRole(role) {
     player.scale.set(1, 1, 1);
     isPetitMode = false;
   }
+  // ★ 술래는 포즈 고정 (기본 서있는 포즈) — 이전 라운드에서 바꾼 포즈가 남아 있으면 되돌림
+  if (role === 'seeker') {
+    if (poseWheelOpen) closePoseWheel(false);
+    if (poseModels.stand) currentPose = 'stand';
+  }
   switchPose(currentPose);
   // ★ 역할 뱃지 표시 + HUD 페이드 시작
   showRoleBadge(role);
@@ -1956,6 +1961,7 @@ function openPoseWheel() {
   if (poseWheelOpen) return;
   if (currentScreen !== 'game') return;
   if (paintMode) return;
+  if (myRole === 'seeker') return; // ★ 술래는 포즈 변경 불가
   poseWheelOpen = true;
   initPoseWheelSlots();
   loadPoseWheelObjects();
