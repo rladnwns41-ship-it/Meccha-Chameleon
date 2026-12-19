@@ -326,9 +326,11 @@ function attachGunToOther(uid) {
   });
   const wrap = new THREE.Group();
   wrap.add(cloned);
-  // ★ 자기 캐릭터와 동일하게: 오른손/가슴 높이 + 총구 앞으로
+  // ★ 자기 캐릭터(attachGunToPlayer)와 완전히 동일하게: 오른손/가슴 높이 + 총구 앞으로
+  //   player 와 ot.group 은 같은 rotation.y 규칙을 쓰므로 회전값도 같아야 함.
+  //   (예전엔 여기만 0 이라 숨는 사람 시점에서 총이 반대로 들려 보였음)
   wrap.position.set(0.32, 1.1, -0.35);
-  wrap.rotation.set(0, 0, 0); // 왼쪽 90도 추가 회전
+  wrap.rotation.set(0, -Math.PI, 0);
   ot.group.add(wrap);
   ot.gun = wrap;
 }
