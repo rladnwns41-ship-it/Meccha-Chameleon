@@ -1279,8 +1279,6 @@ async function killPlayer(uid) {
   const catchCount = (_cachedRoom?.catches?.[myUid] || 0) + 1;
   await set(ref(fbDb, `rooms/${myRoomId}/catches/${myUid}`), catchCount)
     .catch(e => console.warn('catches:', e.code));
-  // ★ 킬 팝업 연출
-  showKillPopup('🎯 명중!', 'kill');
 }
 
 // ============ 사망 먼지 애니메이션 (모두가 봄) ============
