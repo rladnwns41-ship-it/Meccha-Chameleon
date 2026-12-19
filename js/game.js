@@ -240,64 +240,44 @@ function makeFallbackGun() {
 
 // 총 = player 그룹에 직접 붙임
 let attachedGun = null;
+// ★ 쌍권총 (장난): "서있는 포즈" 모델은 두 팔을 머리 위로 들고 있고 손 뼈대가 없어서,
+//   실측한 양손 위치(머리 위, x=±0.13, y≈1.62)에 총을 하나씩 얹어 양손에 든 것처럼 보이게 함.
+//   총구는 정면(-Z). 내 총/남의 총 모두 이 함수로 만들어 모양이 항상 같음.
+const DUAL_GUN_HANDS = [
+  { x: -0.13, y: 1.62, z: -0.12 }, // 왼손
+  { x:  0.13, y: 1.62, z: -0.12 }, // 오른손
+];
+const DUAL_GUN_SCALE = 0.7; // 총 크기 배율 (양손이라 약간 작게)
+function _buildDualGuns() {
+  const root = new THREE.Group();
+  const s = (seekerGunModel.userData.gunScale || 1) * DUAL_GUN_SCALE;
+  DUAL_GUN_HANDS.forEach(h => {
+    const cloned = seekerGunModel.clone(true);
+    cloned.scale.setScalar(s);
+    cloned.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(cloned);
+    cloned.position.set(
+      -(box.min.x + box.max.x)/2,
+      -(box.min.y + box.max.y)/2,
+      -(box.min.z + box.max.z)/2
+    );
+    cloned.traverse(o => {
+      o.visible = true;
+      if (o.isMesh) { o.frustumCulled = false; o.renderOrder = 10; }
+    });
+    const wrap = new THREE.Group();
+    wrap.add(cloned);
+    wrap.position.set(h.x, h.y, h.z);
+    wrap.rotation.set(0, -Math.PI, 0); // 총구 정면(-Z)
+    root.add(wrap);
+  });
+  return root;
+}
 function attachGunToPlayer() {
   if (!seekerGunModel) { console.warn('🔫 attachGunToPlayer: seekerGunModel 없음'); return; }
   if (attachedGun) { return; }
-  const cloned = seekerGunModel.clone(true);
-  const s = seekerGunModel.userData.gunScale || 1;
-  cloned.scale.setScalar(s);
-  cloned.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(cloned);
-  const center = new THREE.Vector3(); box.getCenter(center);
-  const size = new THREE.Vector3(); box.getSize(size);
-  // ★ 근본 원인 대응:
-  //   기존 로직은 gun을 bbox 중심으로 정렬 → 모델마다 원점 위치가 달라서 부착 후
-  //   총이 캐릭터 몸 안에 파묻히거나 이상한 곳에 뜸.
-  //   여기선 gun 의 "왼쪽면(x=box.min.x)" + "아래(y=box.min.y)" + "뒤(z=box.max.z)" 를
-  //   attachedGun 원점에 맞춤. 즉 총의 손잡이 뒤끝을 anchor 로 삼음 → 항상 예측 가능.
-  cloned.position.set(
-    -(box.min.x + box.max.x)/2,
-    -(box.min.y + box.max.y)/2,
-    -(box.min.z + box.max.z)/2
-  );
-  cloned.traverse(o => {
-    o.visible = true;
-    if (o.isMesh) {
-      o.frustumCulled = false;
-      o.renderOrder = 10;
-    }
-  });
-  attachedGun = new THREE.Group();
-  attachedGun.add(cloned);
-
-  // 튜닝 상수 (안 예쁘면 여기 조절)
-  // ★ 총을 캐릭터 오른손/가슴 높이에 두고 총구(+X)가 정면(-Z)을 향하게
-  const GUN_POS_X = 0.32, GUN_POS_Y = 1.1, GUN_POS_Z = -0.35;
-  const GUN_ROT_X = 0, GUN_ROT_Y = -Math.PI, GUN_ROT_Z = 0; // 총구 앞으로 (왼쪽 90도 추가 회전)
-  attachedGun.position.set(GUN_POS_X, GUN_POS_Y, GUN_POS_Z);
-  attachedGun.rotation.set(GUN_ROT_X, GUN_ROT_Y, GUN_ROT_Z);
+  attachedGun = _buildDualGuns();
   player.add(attachedGun);
-
-  // 부착 후 실제 렌더링 mesh 의 world 위치 확인
-  attachedGun.updateMatrixWorld(true);
-  const worldPos = new THREE.Vector3();
-  attachedGun.getWorldPosition(worldPos);
-  // 진짜 mesh 하나의 world 좌표도 뽑아보기 (bbox 중심)
-  const finalBox = new THREE.Box3().setFromObject(attachedGun);
-  const finalCenter = new THREE.Vector3(); finalBox.getCenter(finalCenter);
-  const finalSize = new THREE.Vector3(); finalBox.getSize(finalSize);
-  console.log('🔫 총 부착 완료',
-    '\n  scale:', s.toFixed(3),
-    '\n  원본 bbox size:', size.x.toFixed(2), size.y.toFixed(2), size.z.toFixed(2),
-    '\n  원본 bbox min:', box.min.x.toFixed(2), box.min.y.toFixed(2), box.min.z.toFixed(2),
-    '\n  원본 bbox max:', box.max.x.toFixed(2), box.max.y.toFixed(2), box.max.z.toFixed(2),
-    '\n  attachedGun local:', attachedGun.position.toArray().map(v=>v.toFixed(2)).join(','),
-    '\n  attachedGun world:', worldPos.toArray().map(v=>v.toFixed(2)).join(','),
-    '\n  최종 렌더 bbox 중심:', finalCenter.toArray().map(v=>v.toFixed(2)).join(','),
-    '\n  최종 렌더 bbox 크기:', finalSize.toArray().map(v=>v.toFixed(2)).join(','),
-    '\n  visible:', attachedGun.visible,
-    '\n  isFallback:', seekerGunModel.userData.isFallback,
-    '\n  💡 빨간 구가 보이는데 총이 안 보이면 gun.glb 모델 자체 문제 (재질/투명/좌표계)');
 }
 function detachGunFromPlayer() {
   if (attachedGun) { player.remove(attachedGun); attachedGun = null; }
@@ -307,30 +287,7 @@ function detachGunFromPlayer() {
 function attachGunToOther(uid) {
   const ot = otherPlayers[uid];
   if (!ot || !seekerGunModel || ot.gun) return;
-  const cloned = seekerGunModel.clone(true);
-  const s = seekerGunModel.userData.gunScale || 1;
-  cloned.scale.setScalar(s);
-  cloned.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(cloned);
-  cloned.position.set(
-    -(box.min.x + box.max.x)/2,
-    -(box.min.y + box.max.y)/2,
-    -(box.min.z + box.max.z)/2
-  );
-  cloned.traverse(o => {
-    o.visible = true;
-    if (o.isMesh) {
-      o.frustumCulled = false;
-      o.renderOrder = 10;
-    }
-  });
-  const wrap = new THREE.Group();
-  wrap.add(cloned);
-  // ★ 자기 캐릭터(attachGunToPlayer)와 완전히 동일하게: 오른손/가슴 높이 + 총구 앞으로
-  //   player 와 ot.group 은 같은 rotation.y 규칙을 쓰므로 회전값도 같아야 함.
-  //   (예전엔 여기만 0 이라 숨는 사람 시점에서 총이 반대로 들려 보였음)
-  wrap.position.set(0.32, 1.1, -0.35);
-  wrap.rotation.set(0, -Math.PI, 0);
+  const wrap = _buildDualGuns(); // 내 쌍권총과 완전히 동일
   ot.group.add(wrap);
   ot.gun = wrap;
 }
