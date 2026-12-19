@@ -595,23 +595,39 @@ let _lastPlayerCount = 0;
 
 // 방 데이터는 subscribeRoom의 onValue에서 _cachedRoom으로 캐시됨
 
-// ★ 전체 방 자동 정리 (내가 호스트인 방만 삭제)
-setInterval(async () => {
+// ★ 좀비 방 판정 (방장이 탭을 닫아 호스트 틱이 멈춘 방 포함)
+//   - 방장 틱은 10분 넘은 방을 스스로 지움 → 15분 넘게 남아 있으면 방장이 없는 방
+//   - 인원 0명 + 생성 30초 경과 → 빈 방
+//   (rules.md 의 방 삭제 규칙과 같은 기준)
+const ROOM_STALE_MS = 15 * 60 * 1000;
+const ROOM_EMPTY_GRACE_MS = 30 * 1000;
+function isStaleRoom(room) {
+  if (!room) return false;
+  const count = Object.keys(room.players || {}).length;
+  const age = room.createdAt ? Date.now() - room.createdAt : Infinity; // createdAt 없는 방 = 아주 오래된 방
+  if (age > ROOM_STALE_MS) return true;
+  if (count === 0 && age > ROOM_EMPTY_GRACE_MS) return true;
+  return false;
+}
+
+// ★ 전체 방 자동 정리 (누구나 좀비 방 삭제 시도 - 규칙상 거부되면 조용히 무시)
+async function sweepStaleRooms() {
   if (!myUid) return;
-  if (currentScreen !== 'rooms') return;
   try {
     const snap = await get(ref(fbDb, 'rooms'));
     const data = snap.val() || {};
     for (const [rid, room] of Object.entries(data)) {
-      if (!room || room.hostUid !== myUid) continue; // ★ 내 방만
-      const count = Object.keys(room.players || {}).length;
-      const age = room.createdAt ? Date.now() - room.createdAt : 0;
-      if (count === 0 && age > 10 * 60 * 1000) {
-        await remove(ref(fbDb, `rooms/${rid}`)).catch(() => {});
-        console.log('🧹 자동 방 삭제:', rid);
-      }
+      if (!room) { await remove(ref(fbDb, `rooms/${rid}`)).catch(() => {}); continue; }
+      if (rid === myRoomId) continue; // 내가 들어가 있는 방은 건드리지 않음
+      if (!isStaleRoom(room)) continue;
+      await remove(ref(fbDb, `rooms/${rid}`)).catch(() => {});
+      console.log('🧹 자동 방 삭제:', rid);
     }
   } catch(e) {}
+}
+setInterval(() => {
+  if (currentScreen !== 'rooms') return;
+  sweepStaleRooms();
 }, 60000);
 
 let _hostTickRunning = false;
@@ -3211,13 +3227,15 @@ function subscribeRoomList() {
   const roomsRef = ref(fbDb, 'rooms');
   if (roomListUnsub) roomListUnsub();
   let _rlThrottle = 0;
+  sweepStaleRooms(); // ★ 방 목록 열 때마다 좀비 방 즉시 정리
   roomListUnsub = onValue(roomsRef, snap => {
     const now2 = Date.now();
     if (now2 - _rlThrottle < 500) return; // ★ 21명 최적화: 150→500ms
     _rlThrottle = now2;
     const data = snap.val() || {};
     const list = document.getElementById('roomList');
-    const roomEntries = Object.entries(data).filter(([id, r]) => r && r.name);
+    // ★ 좀비 방(방장 없이 남은 '게임 중' 방 등)은 목록에서 숨김
+    const roomEntries = Object.entries(data).filter(([id, r]) => r && r.name && !isStaleRoom(r));
     if (roomEntries.length === 0) {
       if (list.dataset._empty !== '1') {
         list.innerHTML = '<div class="empty-rooms">방이 없음. 만들어봐 ↓</div>';
@@ -3284,6 +3302,17 @@ document.getElementById('createRoomBtn').addEventListener('click', async () => {
   // 이미 내가 호스트인 방이 있으면 차단
   const existSnap = await get(ref(fbDb, 'rooms'));
   const existData = existSnap.val() || {};
+  // ★ 방 목록 화면에 있는데 내가 방장인 방이 남아 있으면 = 내가 닫고 나온 좀비 방 → 지우고 계속
+  //   (호스트 틱이 10분 넘은 방은 스스로 지우므로 10분 초과 or 빈 방만 정리)
+  for (const [rid, r] of Object.entries(existData)) {
+    if (!r || r.hostUid !== myUid || rid === myRoomId) continue;
+    const cnt = Object.keys(r.players || {}).length;
+    const age = r.createdAt ? Date.now() - r.createdAt : Infinity;
+    if (cnt === 0 || age > 10 * 60 * 1000) {
+      await remove(ref(fbDb, `rooms/${rid}`)).catch(() => {});
+      delete existData[rid];
+    }
+  }
   const myHostedRoom = Object.values(existData).find(r => r && r.hostUid === myUid);
   if (myHostedRoom) { alert('이미 내가 만든 방이 있어요!'); return; }
   const rawName = document.getElementById('newRoomName').value.trim() || (myNick + '의 방');

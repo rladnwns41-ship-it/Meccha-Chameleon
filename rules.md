@@ -7,7 +7,7 @@
       ".read": "auth != null",
 
       "$roomId": {
-        ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('hostUid').val() === auth.uid))",
+        ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('hostUid').val() === auth.uid || (!data.child('players').exists() && data.child('createdAt').val() < now - 30000) || data.child('createdAt').val() < now - 900000)))",
 
         "name": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
