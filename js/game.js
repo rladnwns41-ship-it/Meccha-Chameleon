@@ -244,10 +244,10 @@ let attachedGun = null;
 //   실측한 양손 위치(머리 위, x=±0.13, y≈1.62)에 총을 하나씩 얹어 양손에 든 것처럼 보이게 함.
 //   총구는 정면(-Z). 내 총/남의 총 모두 이 함수로 만들어 모양이 항상 같음.
 const DUAL_GUN_HANDS = [
-  { x: -0.13, y: 1.62, z: -0.12 }, // 왼손
-  { x:  0.13, y: 1.62, z: -0.12 }, // 오른손
+  { x: -0.13, y: 1.62, z: -0.5 }, // 왼손 (총이 커서 앞쪽으로 밀어 손잡이가 손에 오게)
+  { x:  0.13, y: 1.62, z: -0.5 }, // 오른손
 ];
-const DUAL_GUN_SCALE = 0.7; // 총 크기 배율 (양손이라 약간 작게)
+const DUAL_GUN_SCALE = 2.2; // 총 크기 배율 (멀리서도 잘 보이게 크게 — 장난 컨셉)
 function _buildDualGuns() {
   const root = new THREE.Group();
   const s = (seekerGunModel.userData.gunScale || 1) * DUAL_GUN_SCALE;
