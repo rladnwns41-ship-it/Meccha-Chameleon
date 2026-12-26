@@ -22,12 +22,23 @@
 <body>
 <!-- intro-logo:start -->
 <style>
-#intro-logo{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#fff;pointer-events:none;opacity:1;animation:introLogoOverlay 2.8s ease-in-out forwards}
-#intro-logo svg{width:clamp(56px,10vw,120px);height:auto;display:block;opacity:0;animation:introLogoMark 2.8s ease-in-out forwards}
+#intro-logo{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#fff;pointer-events:none;opacity:0;visibility:hidden;animation:introLogoOverlay 2.8s ease-in-out both!important}
+#intro-logo svg{width:clamp(56px,10vw,120px);height:auto;display:block;opacity:0;animation:introLogoMark 2.8s ease-in-out both!important}
 @keyframes introLogoMark{0%{opacity:0}30%{opacity:1}100%{opacity:1}}
 @keyframes introLogoOverlay{0%{opacity:1;visibility:visible}70%{opacity:1;visibility:visible}99%{opacity:0;visibility:visible}100%{opacity:0;visibility:hidden}}
 </style>
 <div id="intro-logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="855 392 226 251" fill="#000"><path d="M855 392H916V406L903 419V643H855Z"/><path d="M937.5 392H998.5V406L985.5 419V643H937.5Z"/><path d="M1020 392H1081V406L1068 419V643H1020Z"/></svg></div>
+<script>
+// 인트로 로고 안전장치: 애니메이션이 어떤 이유로든 안 돌거나 멈춰도 3.4초 뒤엔 반드시 치움
+(function () {
+  var el = document.getElementById('intro-logo');
+  if (!el) return;
+  var done = false;
+  function gone() { if (done) return; done = true; if (el.parentNode) el.parentNode.removeChild(el); }
+  el.addEventListener('animationend', function (e) { if (e.target === el) gone(); });
+  setTimeout(gone, 3400);
+})();
+</script>
 <!-- intro-logo:end -->
 
 
