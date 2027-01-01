@@ -1,0 +1,155 @@
+/* ============================================================
+   mobile.css — 폰·태블릿(터치) 전용.
+   body.touch 는 js/game.js 가 터치 기기에서만 붙인다 → PC 화면엔 영향 없음
+   ============================================================ */
+#touchLayer, #touchPad { display: none; }
+
+body.touch { -webkit-touch-callout: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+body.touch button { touch-action: manipulation; }
+/* 16px 미만 입력칸은 아이폰이 화면을 멋대로 확대한다 */
+body.touch input:not([type=range]):not([type=checkbox]):not([type=radio]) { font-size: 16px !important; }
+
+/* ---- 메뉴 화면: 낮은 화면에서도 끝까지 스크롤 ---- */
+body.touch .screen { overflow-y: auto; -webkit-overflow-scrolling: touch; justify-content: safe center; overscroll-behavior: contain;
+  padding-left: max(16px, env(safe-area-inset-left)) !important; padding-right: max(16px, env(safe-area-inset-right)) !important;
+  padding-bottom: max(16px, env(safe-area-inset-bottom)) !important; }
+body.touch #scr-nick { justify-content: flex-start !important; }
+body.touch .auth-wrapper { min-height: 0; flex-shrink: 0; margin: auto; padding: 12px 0; }
+body.touch .auth-footer { position: static; transform: none; margin-top: 16px; }
+body.touch .auth-note a { display: inline-block; padding: 6px 0; }
+body.touch #scr-home { min-height: 0; height: 100%; }
+body.touch #scr-home > * { width: 100%; }
+body.touch #loading { padding: 16px; text-align: center; }
+
+@media (max-width: 800px) {
+  /* 방 목록이 먼저, 전적·랭킹은 아래로 */
+  body.touch #scr-rooms { justify-content: flex-start; }
+  body.touch .rooms-main { order: -1; min-width: 0; }
+  body.touch .rooms-card { width: 100%; }
+  body.touch .rooms-side-panel { max-height: 220px; }
+  body.touch .room-create-row { flex-wrap: wrap; }
+  body.touch #newRoomName { flex: 1 1 140px !important; min-width: 0; }
+  body.touch #newRoomPw { width: 84px !important; }
+  body.touch #createRoomBtn { flex: 1 1 100%; }
+  body.touch .room-host-settings label { padding: 8px 0; }
+}
+@media (max-width: 480px) {
+  body.touch #scr-home { padding: 14px !important; gap: 12px; }
+  body.touch .home-stage { min-height: 200px; }
+  body.touch .home-play-btn { min-width: 0; flex: 1 1 100%; padding: 16px 20px; }
+  body.touch .home-side-actions { flex: 1 1 100%; flex-direction: row; min-width: 0; }
+  body.touch .home-side-btn { flex: 1; justify-content: center; }
+  body.touch .ui-card { padding: 18px 16px; }
+}
+@media (max-height: 480px) {
+  body.touch #scr-home { padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)) !important; gap: 8px; }
+  body.touch .home-stage { min-height: 110px; }
+  body.touch .home-actions { flex-wrap: nowrap; }
+  body.touch .home-play-btn { padding: 8px 18px; }
+  body.touch .home-side-actions { flex-direction: row; }
+}
+
+/* ---- 게임 중 정보: 겹치지 않게 작게 ---- */
+body.touch #hud { top: calc(8px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); font-size: 0 !important; line-height: 1 !important; padding: 7px 9px !important; animation: none; opacity: 1 !important; }
+body.touch #hud b, body.touch #hud br, body.touch #hudShootHint { display: none !important; }
+body.touch #hud > span { font-size: 12px; margin-right: 6px; }
+body.touch #hud > span:last-child { margin-right: 0; }
+body.touch #roundBar { top: calc(8px + env(safe-area-inset-top)); padding: 5px 10px; gap: 8px; max-width: calc(100vw - 190px); }
+body.touch #roundTimer { font-size: 16px !important; }
+body.touch #roundInfo { gap: 6px; font-size: 12px; white-space: nowrap; }
+body.touch #roleTag { padding: 2px 7px; font-size: 11px; }
+body.touch #online { top: calc(46px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); font-size: 10px !important; padding: 3px 7px !important; }
+body.touch #playerListHUD { top: calc(74px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); min-width: 0; max-width: 128px; max-height: 24vh; overflow: hidden; font-size: 11px; padding: 6px 8px; }
+body.touch #ammoHUD { top: calc(46px + env(safe-area-inset-top)); left: 50%; right: auto !important; bottom: auto !important; transform: translateX(-50%); padding: 4px 12px !important; }
+body.touch #paintIndicator { display: none !important; }
+body.touch #crosshair { display: none !important; }
+
+/* ---- 채팅 ---- */
+body.touch #chatBox { left: calc(8px + env(safe-area-inset-left)); right: auto; top: calc(88px + env(safe-area-inset-top)); bottom: auto; width: min(260px, 62vw); z-index: 160; }
+body.touch #chatMessages { max-height: 18vh; }
+body.touch #chatInput { min-width: 0; }
+body.touch #chatSendBtn { min-height: 38px; flex-shrink: 0; }
+
+/* ---- 터치 조작 ---- */
+body.touch.t-game #touchLayer { display: block; position: fixed; inset: 0; z-index: 10; touch-action: none; }
+body.touch.t-paint #touchLayer { display: none; }
+body.touch canvas { touch-action: none; }
+#touchStick { position: absolute; width: 116px; height: 116px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: rgba(0,0,0,0.28); border: 2px solid rgba(255,255,255,0.28); pointer-events: none; }
+#touchStick.idle { opacity: 0.55; left: calc(86px + env(safe-area-inset-left)) !important; top: auto !important; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translate(-50%, 0); }
+#touchStick.run { border-color: #00e676; }
+#touchKnob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(255,255,255,0.72); }
+
+body.touch.t-room #touchPad { display: block; }
+.tb { position: fixed; z-index: 35; width: 50px; height: 50px; padding: 0; border-radius: 50%; display: none; align-items: center; justify-content: center;
+  background: rgba(10,12,18,0.62); border: 1px solid rgba(255,255,255,0.24); color: #fff; font: 700 11px/1.1 'Inter', sans-serif;
+  touch-action: none !important; -webkit-user-select: none; user-select: none; }
+.tb:active, .tb.down { background: rgba(0,230,118,0.38); border-color: #00e676; }
+body.t-game:not(.t-spec):not(.t-paint) .tb { display: flex; }
+body.t-game.t-seeker .tb.hider, body.t-game:not(.t-seeker) .tb.seeker, body.t-game:not(.t-paint) #tbPaintDone, body.t-game:not(.t-petit) .tb.petit { display: none !important; }
+/* 오른쪽 엄지 자리 */
+.tb { --r: calc(14px + env(safe-area-inset-right)); --b: calc(18px + env(safe-area-inset-bottom)); }
+#tbJump  { width: 72px; height: 72px; right: var(--r); bottom: var(--b); font-size: 14px; }
+#tbFire  { width: 72px; height: 72px; right: calc(var(--r) + 82px); bottom: var(--b); font-size: 14px; background: rgba(255,82,82,0.6); border-color: #ff8a80; }
+#tbPaint { width: 62px; height: 62px; right: calc(var(--r) + 82px); bottom: var(--b); font-size: 13px; background: rgba(0,191,120,0.55); }
+#tbPose  { right: calc(var(--r) + 66px); bottom: calc(var(--b) + 72px); }
+#tbWall  { right: var(--r); bottom: calc(var(--b) + 82px); }
+#tbDecoy { right: calc(var(--r) + 58px); bottom: calc(var(--b) + 130px); }
+#tbTaunt { right: var(--r); bottom: calc(var(--b) + 140px); }
+#tbLike  { right: calc(var(--r) + 124px); bottom: calc(var(--b) + 72px); }
+#tbPetit { right: calc(var(--r) + 116px); bottom: calc(var(--b) + 130px); }
+/* 술래는 페인트·좋아요·도발만 위 줄에 */
+body.t-seeker #tbPaint { width: 50px; height: 50px; font-size: 11px; right: var(--r); bottom: calc(var(--b) + 82px); }
+body.t-seeker #tbLike  { right: calc(var(--r) + 58px); bottom: calc(var(--b) + 82px); }
+body.t-seeker #tbTaunt { right: calc(var(--r) + 116px); bottom: calc(var(--b) + 82px); }
+/* 채팅 단추: 게임·대기실·투표 어디서나 */
+body.touch.t-room #tbChat { display: flex; z-index: 161; width: 44px; height: 36px; border-radius: 10px; left: calc(8px + env(safe-area-inset-left)); top: calc(46px + env(safe-area-inset-top)); }
+body.touch.t-room:not(.t-game) #tbChat { top: calc(8px + env(safe-area-inset-top)); }
+body.touch.t-room:not(.t-game) #chatBox { top: calc(50px + env(safe-area-inset-top)); }
+body.touch.t-paint #tbChat { display: none; }
+#tbPaintDone { width: auto; height: 42px; padding: 0 18px; border-radius: 21px; right: var(--r); top: calc(74px + env(safe-area-inset-top)); font-size: 14px; background: rgba(0,191,120,0.85); }
+body.t-game.t-paint #tbPaintDone { display: flex; }
+#paintTip { display: none; position: fixed; left: 50%; top: calc(46px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 34; padding: 5px 12px; border-radius: 12px; background: rgba(0,0,0,0.6); color: #fff; font: 600 12px 'Inter', sans-serif; white-space: nowrap; pointer-events: none; }
+body.t-game.t-paint #paintTip { display: block; }
+body.touch.t-paint #online, body.touch.t-paint #playerListHUD { display: none !important; }
+
+/* ---- 페인트 도구: 칠할 때만, 화면 아래 한 줄로 ---- */
+body.touch #tools, body.touch #picker { display: none; }
+body.touch.t-paint #tools { display: flex; flex-direction: row; align-items: center; left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); bottom: calc(138px + env(safe-area-inset-bottom)); padding: 6px; gap: 6px; animation: none; }
+body.touch .tool { width: 44px; height: 44px; flex-shrink: 0; }
+body.touch #brushSize { flex: 1; min-width: 0; margin: 0; padding: 4px 10px; }
+body.touch #brushSize > div { margin-bottom: 0 !important; }
+body.touch #brushRange { height: 24px; }
+body.touch.t-paint #picker { display: flex; align-items: stretch; left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); transform: none; padding: 8px; gap: 10px; animation: none; height: 124px; }
+body.touch .picker-col { flex: 1; min-width: 0; }
+body.touch #hueCanvas { width: 100%; height: 26px; }
+body.touch #satCanvas { width: 100%; height: 48px; margin-top: 6px; }
+body.touch #recent { margin-top: 5px; height: 20px; }
+body.touch #preview-col { flex: 0 0 132px; width: 132px; display: grid; grid-template-columns: 34px 1fr; gap: 6px; align-content: start; }
+body.touch #preview { width: 34px; height: 34px; }
+body.touch #hexInput { width: 100%; min-width: 0; height: 34px; margin: 0; padding: 2px; font-size: 16px !important; }
+body.touch .mat-sliders { grid-column: 1 / -1; width: 100%; min-width: 0; margin: 0; }
+body.touch .mat-row { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 10px; }
+body.touch .mat-row label { flex: 0 0 40px; font-size: 10px; white-space: nowrap; }
+body.touch .mat-row input[type=range] { flex: 1; width: 0; min-width: 0; height: 28px; padding: 0 !important; }
+body.touch #brushRange { padding: 0 !important; }
+body.touch .mat-row span { flex: 0 0 20px; font-size: 10px; text-align: right; }
+
+/* ---- 포즈 휠: 손가락으로 눌러서 고르기 ---- */
+body.touch #poseWheel { pointer-events: auto; touch-action: none; }
+body.touch #poseWheelStage { max-width: 94vmin; max-height: 94vmin; }
+@media (max-width: 560px), (max-height: 560px) {
+  body.touch .poseSlot canvas { width: 20vmin; height: 20vmin; }
+  body.touch #poseWheelCenter { width: 32vmin; height: 32vmin; border-width: 3px; }
+  body.touch #poseWheelLabel { font-size: 15px; margin-bottom: 2px; }
+  body.touch #poseWheelHint { font-size: 10px; }
+}
+
+/* ---- 가로로 든 폰 ---- */
+@media (max-height: 480px) {
+  body.touch.t-paint #picker { left: auto; width: min(380px, 52vw); }
+  body.touch.t-paint #tools { right: auto; width: min(330px, 44vw); bottom: calc(8px + env(safe-area-inset-bottom)); }
+  body.touch #chatMessages { max-height: 30vh; }
+  body.touch #playerListHUD { max-height: 26vh; }
+  #tbPaintDone { top: calc(8px + env(safe-area-inset-top)); }
+}

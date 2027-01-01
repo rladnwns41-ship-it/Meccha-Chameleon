@@ -18,7 +18,7 @@ import { ref, set, onValue, onDisconnect, serverTimestamp,
 // 분리된 파일에서 import
 import { fbApp, fbAuth, fbDb, myUid, myProfile,
          loginAsGuest, loginWithEmail, signUpWithEmail, logOut, saveProfile, recordMatch, addKills } from './firebase.js';
-import { scene, renderer, camera,
+import { IS_TOUCH, viewFov, scene, renderer, camera,
          ambientLight, hemiLight, dir, fillLight,
          ground, wallGroup, wallMat, capMat, cornerMat, buildWalls } from './scene.js';
 
@@ -1404,7 +1404,7 @@ function showSpectatorHUD() {
   const nick = spectatorTargetUid ? (otherPlayers[spectatorTargetUid]?.charMesh ? '?' : '?') : '없음';
   // 닉은 Firebase에서 가져오기
   const playerNick = _cachedRoom?.players?.[spectatorTargetUid]?.nick || spectatorTargetUid?.slice(0,6) || '없음';
-  hud.textContent = `관전 중: ${playerNick} | 좌클릭/우클릭으로 전환`;
+  hud.textContent = `관전 중: ${playerNick} | ${IS_TOUCH ? '화면을 톡 누르면 전환' : '좌클릭/우클릭으로 전환'}`;
 }
 
 function exitSpectatorMode() {
@@ -2566,6 +2566,7 @@ addEventListener('keyup', e => keys[e.code] = false);
 
 let cameraYaw = Math.PI, cameraPitch = 0.15;
 let pointerLocked = false, paintMode = false;
+const touchMove = { x: 0, z: 0 }; // 모바일 조이스틱 방향
 
 // ★ 포인터락 헬퍼 — OS 마우스 가속으로 인한 movementX/Y 폭주 방지
 //   unadjustedMovement:true = 브라우저가 OS 가속 무시하고 raw 델타만 전달
@@ -2573,6 +2574,13 @@ let pointerLocked = false, paintMode = false;
 //   지원 안 하는 브라우저/실패 시 일반 락으로 자동 폴백 (돌다 멈춤 방지)
 function lockPointer() {
   const el = renderer.domElement;
+  // 터치 기기엔 마우스 잠금이 없다 → 잠긴 것으로 치고 시작 안내만 걷는다
+  if (IS_TOUCH) {
+    pointerLocked = true;
+    const ov = document.getElementById('gameStartClick');
+    if (ov) { ov.style.display = 'none'; ov.classList.remove('show'); }
+    return;
+  }
   if (document.pointerLockElement === el) return;
   // unadjustedMovement 는 일부 마우스에서 특정 축 값이 0으로 죽는 버그가 있어 사용 안 함.
   // 값 폭주는 mousemove 핸들러에서 부드럽게 제한.
@@ -6094,6 +6102,7 @@ function animate() {
     if (keys['KeyS']) mz += 1;
     if (keys['KeyA']) mx -= 1;
     if (keys['KeyD']) mx += 1;
+    if (IS_TOUCH) { mx += touchMove.x; mz += touchMove.z; }
     const mag = Math.hypot(mx, mz);
     if (mag > 0) {
       // ★ 벽 고정 중 이동하면 자동 해제
@@ -6310,6 +6319,7 @@ addEventListener('resize', () => {
   clearTimeout(_resizeTimer);
   _resizeTimer = setTimeout(() => {
     camera.aspect = innerWidth/innerHeight;
+    camera.fov = viewFov();
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
   }, 100);
@@ -6321,3 +6331,208 @@ addEventListener('wheel', e => {
   _camZoom += e.deltaY * 0.01;
   _camZoom = Math.max(CAM_ZOOM_MIN, Math.min(CAM_ZOOM_MAX, _camZoom));
 }, { passive: false });
+
+
+// ============================================================
+// 모바일 터치 조작 (폰·태블릿에서만 켜짐)
+//   왼쪽 드래그 = 이동(끝까지 밀면 달리기), 오른쪽 드래그 = 시점, 버튼 = 기존 단축키
+// ============================================================
+if (IS_TOUCH) initTouchControls();
+
+function initTouchControls() {
+  // 아이폰 사파리엔 exitPointerLock 이 없어서 라운드 끝에 오류로 멈춘다
+  if (!document.exitPointerLock) document.exitPointerLock = () => {};
+  const body = document.body;
+  body.classList.add('touch');
+
+  const startLabel = document.querySelector('#gameStartClick .start-label');
+  const startSub = document.querySelector('#gameStartClick .start-sub');
+  if (startLabel) startLabel.textContent = '눌러서 시작';
+  if (startSub) startSub.textContent = '왼쪽 드래그 이동 · 오른쪽 드래그 시점';
+  const wheelHint = document.getElementById('poseWheelHint');
+  if (wheelHint) wheelHint.textContent = '포즈를 눌러요';
+  const closetHint = document.querySelector('.closet-hint');
+  if (closetHint) closetHint.textContent = '색 선택 후 캐릭터 누르기';
+
+  const key = (type, code, k) => dispatchEvent(new KeyboardEvent(type, { code, key: k || code, bubbles: true, cancelable: true }));
+  const mouse = (type, t, target) => target.dispatchEvent(new MouseEvent(type, { clientX: t.clientX, clientY: t.clientY, button: 0, bubbles: true, cancelable: true }));
+  const turn = (dx, dy) => {
+    cameraYaw -= dx * 0.0065;
+    cameraPitch = Math.max(-1.3, Math.min(1.3, cameraPitch + dy * 0.005));
+    if (cameraYaw > Math.PI) cameraYaw -= Math.PI * 2;
+    if (cameraYaw < -Math.PI) cameraYaw += Math.PI * 2;
+  };
+
+  // ---------- 이동 · 시점 ----------
+  const layer = document.createElement('div');
+  layer.id = 'touchLayer';
+  layer.innerHTML = '<div id="touchStick" class="idle"><div id="touchKnob"></div></div>';
+  body.appendChild(layer);
+  const stick = layer.firstChild, knob = stick.firstChild;
+  const R = 46;
+  let moveId = null, ox = 0, oy = 0, lookId = null, lx = 0, ly = 0, lookDist = 0;
+
+  function stopMove() {
+    moveId = null;
+    touchMove.x = touchMove.z = 0;
+    keys['ShiftLeft'] = false;
+    stick.className = 'idle';
+    knob.style.transform = '';
+  }
+  layer.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (chatInputOpen) { closeChatInput(); return; }
+    for (const t of e.changedTouches) {
+      if (moveId === null && !spectatorMode && t.clientX < innerWidth * 0.45) {
+        moveId = t.identifier; ox = t.clientX; oy = t.clientY;
+        stick.className = '';
+        stick.style.left = ox + 'px'; stick.style.top = oy + 'px';
+      } else if (lookId === null) {
+        lookId = t.identifier; lx = t.clientX; ly = t.clientY; lookDist = 0;
+      }
+    }
+  }, { passive: false });
+  layer.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === moveId) {
+        const dx = t.clientX - ox, dy = t.clientY - oy, d = Math.hypot(dx, dy);
+        const k = d > R ? R / d : 1;
+        knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+        const on = d > 9;
+        touchMove.x = on ? dx / d : 0;
+        touchMove.z = on ? dy / d : 0;
+        keys['ShiftLeft'] = d > R * 0.95;
+        stick.classList.toggle('run', keys['ShiftLeft']);
+      } else if (t.identifier === lookId) {
+        const dx = t.clientX - lx, dy = t.clientY - ly;
+        lx = t.clientX; ly = t.clientY;
+        lookDist += Math.abs(dx) + Math.abs(dy);
+        turn(dx, dy);
+      }
+    }
+  }, { passive: false });
+  const endTouch = e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === moveId) stopMove();
+      else if (t.identifier === lookId) {
+        lookId = null;
+        if (spectatorMode && e.type === 'touchend' && lookDist < 12) spectatorNext(1);
+      }
+    }
+  };
+  layer.addEventListener('touchend', endTouch);
+  layer.addEventListener('touchcancel', endTouch);
+
+  // ---------- 버튼 ----------
+  const pad = document.createElement('div');
+  pad.id = 'touchPad';
+  body.appendChild(pad);
+  const held = [];
+  function button(id, label, cls, down, up) {
+    const b = document.createElement('button');
+    b.id = id; b.type = 'button'; b.className = 'tb ' + cls; b.textContent = label;
+    let on = false;
+    const release = () => { if (!on) return; on = false; b.classList.remove('down'); if (up) up(); };
+    b.addEventListener('touchstart', e => { e.preventDefault(); if (on) return; on = true; b.classList.add('down'); down(); }, { passive: false });
+    b.addEventListener('touchend', release);
+    b.addEventListener('touchcancel', release);
+    held.push(release);
+    pad.appendChild(b);
+    return b;
+  }
+  const tapKey = code => () => { key('keydown', code); key('keyup', code); };
+  button('tbJump', '점프', '', () => key('keydown', 'Space', ' '), () => key('keyup', 'Space', ' '));
+  button('tbFire', '발사', 'seeker', () => mouse('mousedown', { clientX: innerWidth / 2, clientY: innerHeight / 2 }, renderer.domElement));
+  button('tbPaint', '페인트', '', tapKey('KeyQ'));
+  button('tbPose', '포즈', 'hider', () => key('keydown', 'KeyR'));
+  button('tbWall', '벽고정', 'hider', tapKey('Digit1'));
+  button('tbDecoy', '분신', 'hider', tapKey('KeyC'));
+  button('tbTaunt', '도발', '', tapKey('KeyH'));
+  button('tbLike', '좋아요', '', tapKey('KeyL'));
+  button('tbPetit', '작게', 'hider petit', tapKey('Digit2'));
+  button('tbPaintDone', '칠하기 끝', '', tapKey('KeyQ'));
+  // 채팅은 click 안에서 바로 focus 해야 아이폰 자판이 올라온다
+  const chatBtn = document.createElement('button');
+  chatBtn.id = 'tbChat'; chatBtn.type = 'button'; chatBtn.className = 'tb'; chatBtn.textContent = '채팅';
+  chatBtn.addEventListener('click', () => {
+    if (chatInputOpen) { closeChatInput(); return; }
+    openChatInput();
+    chatInput.focus();
+  });
+  pad.appendChild(chatBtn);
+  const tip = document.createElement('div');
+  tip.id = 'paintTip'; tip.textContent = '몸을 문질러 칠하고, 빈 곳을 밀어 돌려 보기';
+  body.appendChild(tip);
+
+  // ---------- 페인트: 몸 위 = 칠하기, 빈 곳 = 돌려 보기 ----------
+  const cv = renderer.domElement;
+  let paintId = null, paintTurn = false, px = 0, py = 0;
+  const onBody = t => {
+    _paintMv.set((t.clientX / innerWidth) * 2 - 1, -(t.clientY / innerHeight) * 2 + 1);
+    paintRc.camera = camera;
+    paintRc.setFromCamera(_paintMv, camera);
+    ensureCharacterBVH();
+    return paintRc.intersectObjects(characterMeshes, true).length > 0;
+  };
+  cv.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (!paintMode || paintId !== null) return;
+    const t = e.changedTouches[0];
+    paintId = t.identifier; px = t.clientX; py = t.clientY;
+    paintTurn = currentTool !== 'picker' && !onBody(t);
+    if (!paintTurn) mouse('mousedown', t, cv);
+  }, { passive: false });
+  cv.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier !== paintId) continue;
+      if (paintTurn) turn(t.clientX - px, t.clientY - py);
+      else mouse('mousemove', t, cv);
+      px = t.clientX; py = t.clientY;
+    }
+  }, { passive: false });
+  const endPaint = e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier !== paintId) continue;
+      paintId = null;
+      if (!paintTurn) mouse('mouseup', t, cv);
+    }
+  };
+  cv.addEventListener('touchend', endPaint);
+  cv.addEventListener('touchcancel', endPaint);
+
+  // ---------- 색 고르기 판 ----------
+  for (const c of [hueCanvas, satCanvas]) {
+    c.addEventListener('touchstart', e => { e.preventDefault(); mouse('mousedown', e.changedTouches[0], c); }, { passive: false });
+    c.addEventListener('touchmove', e => { e.preventDefault(); mouse('mousemove', e.changedTouches[0], c); }, { passive: false });
+    c.addEventListener('touchend', e => mouse('mouseup', e.changedTouches[0], c));
+    c.addEventListener('touchcancel', e => mouse('mouseup', e.changedTouches[0], c));
+  }
+
+  // ---------- 포즈 휠: 대고 밀거나 바로 누르고, 떼면 확정 (가운데는 취소) ----------
+  const wheel = document.getElementById('poseWheel');
+  const point = e => { e.preventDefault(); mouse('mousemove', e.changedTouches[0], wheel); };
+  wheel.addEventListener('touchstart', point, { passive: false });
+  wheel.addEventListener('touchmove', point, { passive: false });
+  wheel.addEventListener('touchend', e => { e.preventDefault(); closePoseWheel(true); });
+
+  // 길게 눌러 뜨는 메뉴 막기 (입력칸은 제외)
+  document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
+  const releaseAll = () => { stopMove(); lookId = null; paintId = null; held.forEach(f => f()); };
+  addEventListener('blur', releaseAll);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
+
+  // ---------- 화면 상태에 맞춰 버튼 바꾸기 ----------
+  let last = '';
+  setInterval(() => {
+    const game = currentScreen === 'game';
+    const painting = game && paintMode;
+    const now = [isChatAllowedScreen(), game, painting, myRole === 'seeker', spectatorMode, _cachedRoom?.gameMode === 'petit'];
+    const sig = now.join();
+    if (sig === last) return;
+    last = sig;
+    ['t-room', 't-game', 't-paint', 't-seeker', 't-spec', 't-petit'].forEach((c, i) => body.classList.toggle(c, !!now[i]));
+    if (!game || painting || spectatorMode) releaseAll();
+  }, 120);
+}

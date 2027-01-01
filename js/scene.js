@@ -6,16 +6,21 @@
 
 import * as THREE from 'three';
 
+// 손가락이 주 입력인 기기(폰·태블릿). 터치 되는 노트북은 PC 로 본다
+export const IS_TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;
+// 세로로 들면 좌우가 너무 좁아져서 시야각을 넓힌다
+export const viewFov = () => (IS_TOUCH && innerWidth < innerHeight) ? 80 : 65;
+
 export const scene = new THREE.Scene();
 
 export const renderer = new THREE.WebGLRenderer({
   antialias: false,
   powerPreference: 'high-performance',
   stencil: false,
-  precision: 'mediump'
+  precision: IS_TOUCH ? 'highp' : 'mediump' // 폰은 mediump 가 진짜 16비트라 모델이 떨린다
 });
 // ★ 21명 최적화: 픽셀비율 = DPR 1.0 캡 (레티나 2x 디스플레이에서 렌더 픽셀 75% 감소)
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_TOUCH ? 1.5 : 1.0)); // 폰은 화면이 작아 1.0 이면 뿌옇다
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -24,7 +29,7 @@ renderer.shadowMap.enabled = false;      // 그림자 완전 끄기 (성능)
 renderer.info.autoReset = false;          // info 트래킹 오버헤드 제거
 document.body.appendChild(renderer.domElement);
 
-export const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.1, 180); // ★ near 0.05→0.1 (depth buffer 정밀도 2배), far 320→180
+export const camera = new THREE.PerspectiveCamera(viewFov(), innerWidth/innerHeight, 0.1, 180); // ★ near 0.05→0.1 (depth buffer 정밀도 2배), far 320→180
 
 // 하늘 그라디언트 (셰이더 안 쓰고 canvas 텍스처 하나 — 렉 X)
 function makeSkyTexture() {
