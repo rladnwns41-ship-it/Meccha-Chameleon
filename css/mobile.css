@@ -55,11 +55,16 @@ body.touch #hud b, body.touch #hud br, body.touch #hudShootHint { display: none 
 body.touch #hud > span { font-size: 12px; margin-right: 6px; }
 body.touch #hud > span:last-child { margin-right: 0; }
 body.touch #roundBar { top: calc(8px + env(safe-area-inset-top)); padding: 5px 10px; gap: 8px; max-width: calc(100vw - 190px); }
-body.touch #roundTimer { font-size: 16px !important; }
+body.touch #roundTimer { font-size: 16px !important; white-space: nowrap; }
 body.touch #roundInfo { gap: 6px; font-size: 12px; white-space: nowrap; }
 body.touch #roleTag { padding: 2px 7px; font-size: 11px; }
 body.touch #online { top: calc(46px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); font-size: 10px !important; padding: 3px 7px !important; }
 body.touch #playerListHUD { top: calc(74px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); min-width: 0; max-width: 128px; max-height: 24vh; overflow: hidden; font-size: 11px; padding: 6px 8px; }
+body.touch .plh-row { gap: 5px; }
+body.touch .plh-nick { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.touch .plh-role { flex-shrink: 0; white-space: nowrap; }
+body.touch .room-item .state { flex-shrink: 0; white-space: nowrap; }
+body.touch .room-item .info { overflow-wrap: anywhere; }
 body.touch #ammoHUD { top: calc(46px + env(safe-area-inset-top)); left: 50%; right: auto !important; bottom: auto !important; transform: translateX(-50%); padding: 4px 12px !important; }
 body.touch #paintIndicator { display: none !important; }
 body.touch #crosshair { display: none !important; }
@@ -152,4 +157,33 @@ body.touch #poseWheelStage { max-width: 94vmin; max-height: 94vmin; }
   body.touch #chatMessages { max-height: 30vh; }
   body.touch #playerListHUD { max-height: 26vh; }
   #tbPaintDone { top: calc(8px + env(safe-area-inset-top)); }
+}
+
+/* ---- 사람이 꽉 차고 이름이 길 때 ---- */
+body.touch .playerList { min-width: 0; width: 100%; max-width: 100%; overflow-x: hidden; }
+body.touch .playerList > * { box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere; }
+body.touch .player-row { min-width: 0; gap: 8px; }
+body.touch .player-row > * { min-width: 0; }
+body.touch .player-row .p-name { flex: 1; }
+body.touch .player-row .p-avatar, body.touch .player-row .host, body.touch .player-row .rank, body.touch .player-row .score-val { flex-shrink: 0; }
+body.touch .player-row ._nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.touch #scoreList .player-row .score-val { font-size: 18px; }
+body.touch #scr-lobby .ui-card, body.touch #scr-scoreboard .ui-card { width: 100%; max-width: 520px; min-width: 0; box-sizing: border-box; }
+body.touch #scr-lobby, body.touch #scr-vote { padding-top: calc(54px + env(safe-area-inset-top)) !important; }
+body.touch .rooms-main { min-width: 0; }
+body.touch .rooms-card { width: 100%; min-width: 0; box-sizing: border-box; }
+body.touch .rooms-side-panel { min-width: 0; }
+/* 옷장·포즈 상점: 길면 창 안에서 스크롤, 닫기는 늘 보이게 */
+body.touch #closetOverlay:not(.hidden), body.touch #poseShopOverlay:not(.hidden) { align-items: center; justify-content: center; padding: 12px; }
+body.touch .closet-panel { max-height: calc(100dvh - 24px); overflow-y: auto; -webkit-overflow-scrolling: touch; box-sizing: border-box; padding-bottom: 0 !important; }
+body.touch .closet-buttons { position: sticky; bottom: 0; padding: 12px 0 16px; background: #0a0c12; }
+@media (max-width: 480px) {
+  body.touch #poseShopList { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+}
+/* 게임 중 알림 */
+body.touch .kill-popup { left: 0; right: 0; margin: 0 auto; width: min(86vw, 420px); font-size: 20px !important; line-height: 1.3; text-align: center; overflow-wrap: anywhere; pointer-events: none; }
+body.touch #spectatorHUD { top: auto !important; bottom: calc(24px + env(safe-area-inset-bottom)); width: max-content; max-width: 92vw; box-sizing: border-box; text-align: center; font-size: 13px !important; }
+body.touch.t-spec #touchStick { display: none; }
+@media (orientation: portrait) {
+  body.touch #roundBar { left: auto; right: calc(8px + env(safe-area-inset-right)); transform: none; max-width: calc(100vw - 104px); }
 }
